@@ -13,12 +13,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func upd(m tui.Model, msg tea.Msg) tui.Model {
+func upd(m *tui.Model, msg tea.Msg) *tui.Model {
 	result, _ := m.Update(msg)
-	return result.(tui.Model)
+	return result.(*tui.Model)
 }
 
-func show(name string, m tui.Model) {
+func show(name string, m *tui.Model) {
 	fmt.Printf("\n=== %s ===\n%s\n", name, m.View())
 }
 

@@ -50,7 +50,7 @@ func main() {
 	}
 
 	// If user requested resume, exec claude after TUI exits
-	if m, ok := finalModel.(tui.Model); ok && m.ResumeSessionID != "" {
+	if m, ok := finalModel.(*tui.Model); ok && m.ResumeSessionID != "" {
 		fmt.Printf("Resuming session %s...\n", m.ResumeSessionID)
 		cmd := exec.Command("claude", "--resume", m.ResumeSessionID)
 		cmd.Stdin = os.Stdin

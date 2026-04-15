@@ -14,9 +14,9 @@ import (
 )
 
 // update helper that handles the Model type assertion
-func update(m tui.Model, msg tea.Msg) tui.Model {
+func update(m *tui.Model, msg tea.Msg) *tui.Model {
 	result, _ := m.Update(msg)
-	return result.(tui.Model)
+	return result.(*tui.Model)
 }
 
 func TestFullRender(t *testing.T) {

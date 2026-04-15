@@ -137,7 +137,7 @@ type SubagentTranscriptLoadedMsg struct {
 	Stats    data.SessionStats
 }
 
-func NewModel(claudeDir string) Model {
+func NewModel(claudeDir string) *Model {
 	ti := textinput.New()
 	ti.Placeholder = "Search sessions..."
 	ti.CharLimit = 100
@@ -156,7 +156,7 @@ func NewModel(claudeDir string) Model {
 	groups, err := data.LoadHistory(claudeDir)
 	if err != nil {
 		m.err = err
-		return m
+		return &m
 	}
 	m.groups = groups
 	m.buildListItems("")
@@ -166,7 +166,7 @@ func NewModel(claudeDir string) Model {
 		m.historyModTime = info.ModTime()
 	}
 
-	return m
+	return &m
 }
 
 func (m *Model) buildListItems(filter string) {
@@ -326,11 +326,11 @@ func loadSubagentTranscriptCmd(sa data.SubagentInfo) tea.Cmd {
 	}
 }
 
-func (m Model) Init() tea.Cmd {
+func (m *Model)Init() tea.Cmd {
 	return nil // no background polling — Ctrl+R to refresh, l for live logs
 }
 
-func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *Model)Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
@@ -348,9 +348,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case TranscriptLoadedMsg:
 		m.loading = false
 		m.showLogs = true
+		isLiveTailUpdate := m.liveWatching && len(m.transcript) > 0
 		m.transcript = msg.Messages
 		m.stats = msg.Stats
-		m.detailScroll = 0
+		if !isLiveTailUpdate {
+			m.detailScroll = 0
+		}
 		if msg.Path != "" {
 			m.sessionFilePath = msg.Path
 			if fi, err := os.Stat(msg.Path); err == nil {
@@ -858,7 +861,7 @@ func (m *Model) ensureListVisible() {
 	}
 }
 
-func (m Model) View() string {
+func (m *Model)View() string {
 	if m.width == 0 || m.height == 0 {
 		return "Loading..."
 	}
@@ -875,7 +878,7 @@ func (m Model) View() string {
 	}
 }
 
-func (m Model) renderMain() string {
+func (m *Model)renderMain() string {
 	listWidth := m.width * 40 / 100
 	if listWidth < 30 {
 		listWidth = 30
@@ -912,7 +915,7 @@ func (m Model) renderMain() string {
 	return lipgloss.JoinVertical(lipgloss.Left, main, m.renderStatusBar())
 }
 
-func (m Model) renderList(width, height int) string {
+func (m *Model)renderList(width, height int) string {
 	var sb strings.Builder
 
 	sessionCount := 0
@@ -1036,7 +1039,7 @@ func (m Model) renderList(width, height int) string {
 	return sb.String()
 }
 
-func (m Model) renderDetail(width, height int) string {
+func (m *Model)renderDetail(width, height int) string {
 	if m.loading {
 		return mutedStyle.Render("\n  Loading...")
 	}
@@ -1169,7 +1172,7 @@ func (m Model) renderDetail(width, height int) string {
 	return m.applyScroll(sb.String(), height)
 }
 
-func (m Model) applyScroll(content string, height int) string {
+func (m *Model)applyScroll(content string, height int) string {
 	lines := strings.Split(content, "\n")
 	maxScroll := len(lines) - height
 	if maxScroll < 0 {
@@ -1182,6 +1185,7 @@ func (m Model) applyScroll(content string, height int) string {
 	if scroll < 0 {
 		scroll = 0
 	}
+	m.detailScroll = scroll // persist clamped value so Up works immediately
 	end := scroll + height
 	if end > len(lines) {
 		end = len(lines)
@@ -1189,7 +1193,7 @@ func (m Model) applyScroll(content string, height int) string {
 	return strings.Join(lines[scroll:end], "\n")
 }
 
-func (m Model) renderStatusBar() string {
+func (m *Model)renderStatusBar() string {
 	var parts []string
 	bindings := []struct{ key, desc string }{
 		{"↑↓←→", "Navigate"},
@@ -1224,7 +1228,7 @@ func (m Model) renderStatusBar() string {
 	return statusBarStyle.Width(m.width).Render(bar)
 }
 
-func (m Model) renderHelp() string {
+func (m *Model)renderHelp() string {
 	var sb strings.Builder
 	sb.WriteString(titleStyle.Render("claudevu - Help"))
 	sb.WriteString("\n\n")
@@ -1260,7 +1264,7 @@ func (m Model) renderHelp() string {
 	return sb.String()
 }
 
-func (m Model) renderDashboard() string {
+func (m *Model)renderDashboard() string {
 	if m.dashboardLoading {
 		return titleStyle.Render("  Dashboard") + "\n\n" + mutedStyle.Render("  Scanning all sessions...")
 	}

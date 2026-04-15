@@ -17,14 +17,13 @@ func TestDashboard(t *testing.T) {
 	claudeDir := filepath.Join(homeDir, ".claude")
 
 	m := tui.NewModel(claudeDir)
-	m = func(m tui.Model, msg tea.Msg) tui.Model {
-		r, _ := m.Update(msg); return r.(tui.Model)
-	}(m, tea.WindowSizeMsg{Width: 100, Height: 40})
+	upd := func(m *tui.Model, msg tea.Msg) *tui.Model {
+		r, _ := m.Update(msg); return r.(*tui.Model)
+	}
+	m = upd(m, tea.WindowSizeMsg{Width: 100, Height: 40})
 
 	// Press 'd' to open dashboard
-	m = func(m tui.Model, msg tea.Msg) tui.Model {
-		r, _ := m.Update(msg); return r.(tui.Model)
-	}(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'d'}})
+	m = upd(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'d'}})
 
 	// Simulate dashboard load
 	groups, _ := data.LoadHistory(claudeDir)
@@ -40,9 +39,7 @@ func TestDashboard(t *testing.T) {
 	}
 	d := data.BuildDashboard(groups, statsMap)
 
-	m = func(m tui.Model, msg tea.Msg) tui.Model {
-		r, _ := m.Update(msg); return r.(tui.Model)
-	}(m, tui.DashboardLoadedMsg{Data: d})
+	m = upd(m, tui.DashboardLoadedMsg{Data: d})
 
 	fmt.Println(m.View())
 }
